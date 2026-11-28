@@ -78,8 +78,24 @@ MAPS = ('world', 'world_the_nether', 'world_the_end')
 MAP_ID = r'(?:world|world_the_nether|world_the_end)'
 STATIC = re.compile(r'(?:/|/index\.html|/(?:assets|lang)/[A-Za-z0-9_.-]+|/maps/' + MAP_ID + r'/(?:settings\.json|textures\.json(?:\.gz)?|live/(?:players|markers)\.json|assets/[A-Za-z0-9_.-]+\.(?:png|jpg|webp)|assets/playerheads/[a-fA-F0-9-]{32,36}\.png|tiles/[0-9]{1,2}/x-?[0-9](?:/[0-9])*/z-?[0-9](?:/[0-9])*\.(?:prbm|png)(?:\.gz)?))\Z', re.ASCII)
 EVENTS = re.compile(r'/maps/' + MAP_ID + r'/live/sse\Z')
-BRIDGE = b"""const notify = () => parent.postMessage({type:'minecraft-map-view',hash:location.hash}, 'https://williamkearns.org');
-addEventListener('hashchange', notify); notify();
+BRIDGE = """const origins = __ORIGINS__;
+const send = message => origins.forEach(origin => parent.postMessage(message, origin));
+const notify = () => send({type:'minecraft-map-view',hash:location.hash});
+let checking = false;
+async function announce() {
+  if (checking) return;
+  checking = true;
+  try {
+    const response = await fetch('/health.json', {credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if (!response.ok) throw new Error('Map unavailable');
+    const health = await response.json();
+    send({type:'minecraft-map-status',ready:health.ready === true,maps:health.maps,worldId:health.worldId,hash:location.hash});
+  } catch { send({type:'minecraft-map-status',ready:false}); }
+  finally { checking = false; }
+}
+addEventListener('hashchange', notify);
+document.addEventListener('visibilitychange', () => {if (!document.hidden) announce();});
+notify(); announce(); setInterval(announce, 30000);
 """
 
 
@@ -166,7 +182,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.reply(404)
             path = url.path
             if path == '/website-bridge.js':
-                return self.reply(200, BRIDGE, 'text/javascript; charset=utf-8')
+                bridge = BRIDGE.replace('__ORIGINS__', json.dumps(self.server.origins)).encode()
+                return self.reply(200, bridge, 'text/javascript; charset=utf-8')
             if EVENTS.fullmatch(path):
                 if self.command == 'HEAD':
                     return self.reply(200, content_type='text/event-stream')
@@ -195,7 +212,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if self.server.map_root:
                             rendered = rendered and next((self.server.map_root / map_id / 'tiles').rglob('*.prbm*'), None) is not None
                         maps[map_id] = {'rendered': rendered}
-                    return self.reply(200, {'ready': True, 'maps': maps})
+                    world_id = 'legacy'
+                    if self.server.map_root:
+                        try:
+                            candidate = (self.server.map_root / '.world-id').read_text().strip()
+                            if re.fullmatch(r'[A-Za-z0-9_-]{1,80}', candidate): world_id = candidate
+                        except OSError: pass
+                    return self.reply(200, {'ready': True, 'maps': maps, 'worldId': world_id})
                 settings.update(maps=[m for m in MAPS if m in settings['maps']], mapDataRoot='maps', liveDataRoot='maps', useCookies=False,
                                 clientDecompression=False, scripts=['/website-bridge.js'], styles=[])
                 return self.reply(200, settings)

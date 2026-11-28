@@ -1,9 +1,9 @@
 {
-  "exportedAt": "2026-11-28T00:32:38.580491+00:00",
+  "exportedAt": "2026-11-28T18:03:50.243225+00:00",
   "maps": {
     "world": {
       "rendered": true,
-      "tiles": 254
+      "tiles": 16641
     },
     "world_the_nether": {
       "rendered": false,

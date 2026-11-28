@@ -8,6 +8,7 @@ from pathlib import Path
 import socket
 import sys
 import threading
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -123,6 +124,17 @@ class ProxyTests(unittest.TestCase):
                 self.assertIn(event, body)
             self.assertNotIn(b'private-field', body)
 
+    def test_bridge_reports_status_from_inside_the_live_viewer(self):
+        status, headers, body = self.request('/website-bridge.js')
+        self.assertEqual(status, 200)
+        self.assertIn(b"fetch('/health.json'", body)
+        self.assertIn(b'minecraft-map-status', body)
+        self.assertIn(b'https://williamkearns.org', body)
+        self.assertIn(b'hash:location.hash', body)
+        self.assertNotIn(b'__ORIGINS__', body)
+        self.assertNotIn(b'http://127.0.0.1', body)
+        self.assertEqual(headers['Cache-Control'], 'no-store')
+
     def test_health_is_live_and_allows_only_website_cors(self):
         client = http.client.HTTPConnection('127.0.0.1', self.proxy.server_port, timeout=5)
         try:
@@ -132,6 +144,16 @@ class ProxyTests(unittest.TestCase):
             self.assertTrue(json.loads(response.read())['ready'])
         finally: client.close()
         self.assertNotIn('Access-Control-Allow-Origin', self.request('/health.json')[1])
+
+    def test_world_switch_identity_is_bounded_and_marker_is_private(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.proxy.map_root = Path(directory)
+            marker = self.proxy.map_root / '.world-id'
+            marker.write_text('missoula-4062026')
+            self.assertEqual(json.loads(self.request('/health.json')[2])['worldId'], 'missoula-4062026')
+            self.assertEqual(self.request('/maps/.world-id')[0], 404)
+            marker.write_text('invalid identity\nwith extra data')
+            self.assertEqual(json.loads(self.request('/health.json')[2])['worldId'], 'legacy')
 
     def test_unknown_worlds_admin_files_and_traversal_are_denied(self):
         for path in ('/admin', '/server.properties', '/server.jar', '/sql.php', '/maps/secret_dimension/settings.json',
