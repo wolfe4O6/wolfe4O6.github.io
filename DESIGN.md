@@ -129,7 +129,7 @@ Photographs have gently rounded corners, reduced on phones; the viewer image kee
 
 ### Navigation and Browse photos
 
-Text links use inline GitHub and Email logos, underline on hover, and at least 44px hit targets. Browse photos is an evergreen button with sage text directly below the introduction. It remains and the sequential keyboard entry to the complete gallery. Visible focus uses a 2px focus-green outline with 5px offset; field photographs use 4px offset and sit outside sequential tab order.
+Text links use inline GitHub and Email logos, underline on hover, and at least 44px hit targets. Browse photos is an evergreen button with sage text directly below the introduction. It is the sequential keyboard entry to the complete gallery. Visible focus uses a 2px focus-green outline with 5px offset; field photographs use 4px offset and sit outside sequential tab order.
 
 ### Photo field
 
