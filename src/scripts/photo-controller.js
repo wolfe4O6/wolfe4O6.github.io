@@ -12,13 +12,14 @@
   const caption=viewer.querySelector('.caption');
   const count=viewer.querySelector('.count');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const assets=new Map(), pending=new Map();
+  const assets=new Map(), originals=new Map(), pending=new Map();
   let world, buttons=[], cursor=0, frame=0, lastFrame=0, geometryDirty=true;
   let selected=0, inspection=false, closing=false, request=0, imageAnimation=null, origin=null;
   let lastScroll=scrollY, lastWheel=-1000;
 
-  function asset(index) {
-    if (assets.has(index)) return assets.get(index);
+  function asset(index, fullSize=false) {
+    const cache=fullSize?originals:assets;
+    if (cache.has(index)) return cache.get(index);
     // Keep decoded images separate from reusable field elements. Otherwise
     // changing a field element's src invalidates the old photo's ready cache.
     const image=new Image();
@@ -33,8 +34,8 @@
       if (image.complete && image.naturalWidth) loaded();
     });
     record.promise.catch(()=>{});
-    assets.set(index,record);
-    image.src=gallery[index].src;
+    cache.set(index,record);
+    image.src=fullSize?gallery[index].src:(gallery[index].preview || gallery[index].src);
     return record;
   }
   // Keep the quiet seven-photo fallback, then fill the animated streams
@@ -58,7 +59,7 @@
   }
   function bind(button,index) {
     const photo=gallery[index], image=button.querySelector('img');
-    if (Number(button.dataset.index)!==index) image.src=photo.src;
+    if (Number(button.dataset.index)!==index) image.src=photo.preview || photo.src;
     image.alt=photo.alt; image.width=photo.width; image.height=photo.height;
     button.dataset.index=String(index);
     button.setAttribute('aria-label','View photo: '+(photo.caption || photo.alt));
@@ -180,7 +181,7 @@
     const ticket=++request, wasOpen=viewer.open, old=selected;
     selected=index;
     const from=button?.getBoundingClientRect();
-    try { await asset(index).promise; } catch {
+    try { await asset(index,true).promise; } catch {
       if (request===ticket && viewer.open) {selected=old;caption.textContent='This photo could not load. Try another photo.';}
       return;
     }
@@ -194,6 +195,9 @@
       date.textContent=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'})
         .format(new Date(photo.date+'T00:00:00Z'));
       caption.append(date);
+    } else {
+      const date=document.createElement('span'); date.className='date';
+      date.textContent='Date unknown'; caption.append(date);
     }
     count.textContent=`${index+1} of ${gallery.length}`;
     if (!wasOpen) {
