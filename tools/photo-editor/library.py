@@ -104,8 +104,9 @@ def render_preview(repo, preview, gallery):
     encoded = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')
     source = re.sub(r'<!-- GALLERY_DATA_START -->.*?<!-- GALLERY_DATA_END -->',
         lambda match: '<script type="application/json" id="gallery-data">' + encoded + '</script>', source, flags=re.S)
-    # Load the original only after the viewer is opened.
     viewer = '<img class="viewer-image" alt="">'
+    if gallery:
+        viewer = f'<img class="viewer-image" src="{escape(data[0]["src"], quote=True)}" alt="{escape(data[0]["alt"], quote=True)}">'
     source = re.sub(r'<!-- VIEWER_IMAGE_START -->.*?<!-- VIEWER_IMAGE_END -->',
         lambda match: viewer, source, flags=re.S)
     if '<!-- PHOTO_MOTION_START -->' in source:

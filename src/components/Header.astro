@@ -2,11 +2,14 @@
 import ThemeToggle from './ThemeToggle.astro';
 
 const path = Astro.url.pathname;
+const writingOn = path.startsWith('/archive') || path.startsWith('/posts') || path.startsWith('/tags');
 
 const links = [
+  { href: '/archive/', label: 'Writing', on: writingOn },
   { href: '/projects/', label: 'Projects', on: path.startsWith('/projects') },
-  { href: '/#photos', label: 'Photos', on: path.startsWith('/photos') },
-  { href: '/#about', label: 'About', on: path.startsWith('/about') },
+  { href: '/photos/', label: 'Photos', on: path.startsWith('/photos') },
+  { href: '/now/', label: 'Now', on: path.startsWith('/now') },
+  { href: '/about/', label: 'About', on: path.startsWith('/about') },
 ];
 ---
 
