@@ -10,10 +10,7 @@ for (const path of ['about', 'now', 'photos', 'archive', 'tags', 'posts/hello-wo
   assert(!sitemap.includes(`org/${path}/`), `Template route in sitemap: ${path}`);
 }
 assert(!sitemap.includes('github.io'));
-const rss = readFileSync('dist/rss.xml', 'utf8');
-for (const slug of ['hello-world', 'notes-from-the-desk', 'a-line-for-the-archive']) {
-  assert(!rss.includes(`/posts/${slug}/`), 'Sample posts leaked into RSS');
-}
+assert(!readFileSync('dist/rss.xml', 'utf8').includes('<item>'), 'Sample posts leaked into RSS');
 assert(!/surounding/.test(html));
 assert(!/<img[^>]+class="viewer-image"[^>]+src=/.test(html), 'Hidden viewer preloads an original');
 const field = html.split('<!-- GALLERY_START -->')[1].split('<!-- GALLERY_END -->')[0];
@@ -28,5 +25,5 @@ for (const photo of gallery) {
   assert(Math.abs(metadata.width / metadata.height / (photo.width / photo.height) - 1) < .01, 'Photo proportions changed');
   assert(!metadata.exif && !metadata.xmp, 'Preview retains private metadata');
 }
-assert(previews <= originals * .15, 'Field images exceed the performance budget');
+assert(previews < originals * .15, 'Field images exceed the performance budget');
 console.log(`Build checks passed: template routes absent; canonical sitemap; no sample RSS posts; original photos deferred; ${previews} preview bytes vs ${originals} original bytes.`);
