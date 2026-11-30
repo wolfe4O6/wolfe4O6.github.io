@@ -6,6 +6,7 @@
   const text=[...document.querySelectorAll('.reading-zone')];
   const footer=document.querySelector('.hero-footer');
   const browse=document.querySelector('.browse');
+  const scrollCue=footer.querySelector('.about-link');
   const viewer=document.querySelector('.viewer');
   const viewerImage=viewer.querySelector('.viewer-image');
   const caption=viewer.querySelector('.caption');
@@ -72,11 +73,13 @@
     const rect=footer.getBoundingClientRect();
     const opacity=photoClamp((rect.top-world.header-20)/35,0,1);
     const zones=text.map(node=>node.getBoundingClientRect());
-    if (opacity>.1 && rect.top<world.height) zones.push(browse.getBoundingClientRect());
+    if (opacity>.1 && rect.top<world.height) zones.push(scrollCue.getBoundingClientRect());
+    const browseRect=browse.getBoundingClientRect();
+    if (browseRect.top<world.height && browseRect.bottom>world.header) zones.push(browseRect);
     world.setZones(zones);
     footer.style.opacity=String(opacity);
     footer.style.visibility=opacity<.02?'hidden':'visible';
-    browse.tabIndex=opacity<.02?-1:0;
+    scrollCue.tabIndex=opacity<.02?-1:0;
     geometryDirty=false;
   }
   function size(index,slot) {
