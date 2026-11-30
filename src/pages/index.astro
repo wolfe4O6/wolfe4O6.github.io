@@ -18,6 +18,8 @@ const slots = gallery.length >= 7 ? [0, 1, 2, 3, 4, 5, 6]
   <title>William Kearns · Missoula, Montana</title>
   <link rel="canonical" href="https://williamkearns.org/">
   <style is:global>
+    @font-face { font-family:Kalam; font-style:normal; font-weight:400; font-display:swap;
+      src:url('/fonts/kalam-regular.ttf') format('truetype'); }
     :root { color-scheme:light; --ground:#edf2e8; --ink:#1b392d; --muted:#526a58; --focus:#294f3d;
       background:var(--ground); color:var(--ink); scrollbar-color:#8ba18b var(--ground); }
     * { box-sizing:border-box; }
@@ -80,7 +82,30 @@ const slots = gallery.length >= 7 ? [0, 1, 2, 3, 4, 5, 6]
     .about-link svg { width:15px; height:15px; }
     .browse { border:0; padding:.5rem 0; background:transparent; min-height:44px; text-decoration:underline; text-underline-offset:.25em; }
     .about { min-height:100svh; display:grid; place-items:center; padding:8rem 1.5rem 10rem; }
-    .about-copy { width:min(100%,34rem); pointer-events:auto; }
+    .about {
+      position:relative; isolation:isolate;
+    }
+    .about-copy { position:relative; width:min(100%,39rem); padding:4.4rem 4rem 4.8rem 4.8rem;
+      pointer-events:auto; color:#263c37; transform:rotate(-1.4deg);
+      filter:drop-shadow(3px 13px 14px rgba(38,52,34,.2)); }
+    .about-copy::before { content:""; position:absolute; z-index:-1; inset:0;
+      background-color:rgba(250,246,233,.74);
+      background-image:linear-gradient(rgba(107,143,155,.23) 1px,transparent 1px),linear-gradient(90deg,rgba(107,143,155,.23) 1px,transparent 1px);
+      background-size:24px 24px; background-position:8px 8px;
+      clip-path:polygon(0.00% 0.25%,2.50% 0.30%,5.00% 0.32%,7.50% 0.24%,10.00% 0.36%,12.50% 0.27%,15.00% 0.03%,17.50% 0.29%,20.00% 0.02%,22.50% 0.07%,25.00% 0.18%,27.50% 0.68%,30.00% 0.34%,32.50% 0.38%,35.00% 0.64%,37.50% 0.63%,40.00% 0.40%,42.50% 0.16%,45.00% 0.37%,47.50% 0.25%,50.00% 0.67%,52.50% 0.02%,55.00% 0.26%,57.50% 0.48%,60.00% 0.42%,62.50% 0.39%,65.00% 0.53%,67.50% 0.17%,70.00% 0.59%,72.50% 0.64%,75.00% 0.02%,77.50% 0.23%,80.00% 0.25%,82.50% 0.27%,85.00% 0.38%,87.50% 0.18%,90.00% 0.45%,92.50% 0.62%,95.00% 0.65%,97.50% 0.59%,100.00% 0.15%,99.82% 2.50%,99.84% 5.00%,99.72% 7.50%,99.77% 10.00%,99.50% 12.50%,99.84% 15.00%,99.47% 17.50%,99.69% 20.00%,99.48% 22.50%,99.67% 25.00%,99.33% 27.50%,99.52% 30.00%,99.85% 32.50%,99.48% 35.00%,99.81% 37.50%,99.86% 40.00%,99.72% 42.50%,99.74% 45.00%,99.44% 47.50%,99.64% 50.00%,99.97% 52.50%,99.99% 55.00%,99.69% 57.50%,99.61% 60.00%,99.99% 62.50%,99.68% 65.00%,99.86% 67.50%,99.36% 70.00%,99.49% 72.50%,99.87% 75.00%,99.68% 77.50%,99.85% 80.00%,99.60% 82.50%,99.94% 85.00%,99.32% 87.50%,99.49% 90.00%,99.75% 92.50%,99.66% 95.00%,99.77% 97.50%,99.63% 100.00%,97.50% 99.71%,95.00% 99.80%,92.50% 99.31%,90.00% 99.02%,87.50% 99.24%,85.00% 99.35%,82.50% 99.99%,80.00% 99.96%,77.50% 99.69%,75.00% 99.18%,72.50% 99.92%,70.00% 99.13%,67.50% 99.14%,65.00% 99.79%,62.50% 99.34%,60.00% 99.39%,57.50% 99.27%,55.00% 99.00%,52.50% 99.12%,50.00% 99.07%,47.50% 99.02%,45.00% 99.04%,42.50% 99.18%,40.00% 99.51%,37.50% 99.49%,35.00% 99.78%,32.50% 99.81%,30.00% 99.53%,27.50% 99.56%,25.00% 99.01%,22.50% 99.07%,20.00% 99.84%,17.50% 99.92%,15.00% 99.34%,12.50% 99.87%,10.00% 99.88%,7.50% 99.23%,5.00% 99.06%,2.50% 99.12%,0.00% 99.09%,0.03% 97.50%,0.33% 95.00%,0.14% 92.50%,0.54% 90.00%,0.32% 87.50%,0.33% 85.00%,0.46% 82.50%,0.37% 80.00%,0.59% 77.50%,0.05% 75.00%,0.29% 72.50%,0.33% 70.00%,0.57% 67.50%,0.25% 65.00%,0.21% 62.50%,0.18% 60.00%,0.51% 57.50%,0.29% 55.00%,0.08% 52.50%,0.58% 50.00%,0.07% 47.50%,0.28% 45.00%,0.47% 42.50%,0.49% 40.00%,0.26% 37.50%,0.34% 35.00%,0.46% 32.50%,0.04% 30.00%,0.47% 27.50%,0.47% 25.00%,0.29% 22.50%,0.07% 20.00%,0.15% 17.50%,0.48% 15.00%,0.10% 12.50%,0.01% 10.00%,0.06% 7.50%,0.28% 5.00%,0.28% 2.50%);
+    }
+    .paper-tape { position:absolute; z-index:2; width:6.5rem; height:2.1rem; pointer-events:none;
+      background:rgba(218,193,137,.56);
+      background-image:linear-gradient(90deg,rgba(255,250,226,.24),transparent 35%,rgba(255,250,226,.15) 65%,transparent);
+      box-shadow:1px 3px 5px rgba(65,52,29,.09);
+      clip-path:polygon(0 5%,6% 0,12% 6%,20% 1%,32% 4%,52% 0,76% 4%,95% 0,100% 7%,98% 28%,100% 48%,98% 67%,100% 95%,93% 100%,79% 96%,65% 100%,45% 95%,24% 99%,8% 95%,0 100%,2% 76%,0 54%,2% 30%); }
+    .paper-tape.top-left { top:.1rem; left:-1.3rem; transform:rotate(-37deg); }
+    .paper-tape.top-right { top:.1rem; right:-1.3rem; transform:rotate(34deg); }
+    .paper-tape.bottom-left { bottom:.1rem; left:-1.3rem; transform:rotate(33deg); }
+    .paper-tape.bottom-right { bottom:.1rem; right:-1.3rem; transform:rotate(-36deg); }
+    .about .about-copy h2 { font:400 clamp(2.2rem,4vw,3rem)/1.2 Kalam,cursive; letter-spacing:-.025em; margin:0 0 1.9rem; }
+    .about .about-copy p { font:400 clamp(1.25rem,1.9vw,1.45rem)/1.65 Kalam,cursive; margin:0 0 1.45rem; text-wrap:pretty; }
+    .about .about-copy p:last-child { margin-bottom:0; }
     h2 { margin:0 0 2rem; font:400 clamp(2.7rem,4vw,3.8rem)/1.1 Georgia,serif; letter-spacing:-.03em; text-wrap:balance; }
     .about p { margin:1.4rem 0 0; font-size:clamp(1.05rem,1.35vw,1.15rem); }
     .page-footer { position:relative; z-index:1; text-align:center; padding:0 1.5rem 2rem; font-size:.85rem; color:var(--muted); }
@@ -125,7 +150,14 @@ const slots = gallery.length >= 7 ? [0, 1, 2, 3, 4, 5, 6]
       .float-photo[data-slot="5"] { --x:65%; --y:82%; --width:62vw; }
       .float-photo[data-slot="6"] { --x:-9%; --y:85%; --width:38vw; }
       .about { padding:6rem 2rem 8rem; }
-      .about-copy { width:min(100%,28rem); }
+      .about { padding:5.5rem 1.15rem 6rem; }
+      .about-copy { width:min(100%,30rem); padding:3rem 1.8rem 3.6rem 2.65rem; transform:rotate(-.7deg); }
+      .about-copy::before { background-size:21px 21px; }
+      .paper-tape { width:4.2rem; height:1.6rem; }
+      .paper-tape.top-left,.paper-tape.bottom-left { left:-.6rem; }
+      .paper-tape.top-right,.paper-tape.bottom-right { right:-.6rem; }
+      .about .about-copy h2 { font-size:2.1rem; margin-bottom:1.5rem; }
+      .about .about-copy p { font-size:1.2rem; line-height:1.65; }
       h2 { font-size:2.6rem; margin-bottom:1.5rem; }
       .about p { font-size:1.025rem; line-height:1.65; }
       .viewer { width:88vw; max-height:90svh; }
@@ -174,8 +206,13 @@ const slots = gallery.length >= 7 ? [0, 1, 2, 3, 4, 5, 6]
     </section>
     <section class="about" id="about" aria-labelledby="about-heading">
       <div class="about-copy reading-zone">
+        <span class="paper-tape top-left" aria-hidden="true"></span>
+        <span class="paper-tape top-right" aria-hidden="true"></span>
+        <span class="paper-tape bottom-left" aria-hidden="true"></span>
+        <span class="paper-tape bottom-right" aria-hidden="true"></span>
         <h2 id="about-heading">A little about me.</h2>
-        <p>I like getting outside—backpacking, camping, and exploring new places. I also like old computers, retro tech, and figuring out how things work.</p>
+        <p>I like getting outside—backpacking, camping, and exploring new places.</p>
+        <p>I also like old computers, retro tech, and figuring out how things work.</p>
         <p>When I’m home, I’m usually playing guitar, DJing, or tinkering with electronics.</p>
       </div>
     </section>
