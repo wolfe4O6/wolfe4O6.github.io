@@ -33,6 +33,15 @@ const dimensions = [
           </button>
         ))}
       </div>
+    <div class="server-connection" aria-label="Minecraft Java server address">
+      <code id="server-address">stallion-allergies.tun.ply.gg:17078</code>
+      <button id="copy-address" type="button" aria-label="Copy server address" title="Copy server address">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></svg>
+        <span>Copy address</span>
+      </button>
+      <button id="request-whitelist" type="button">Request to join</button>
+      <span id="copy-feedback" class="sr-only" role="status"></span>
+    </div>
       <div class="map-actions">
         <div class="views" aria-label="Map view">
           <button type="button" data-view="perspective" aria-pressed="true">3D</button>
@@ -42,21 +51,42 @@ const dimensions = [
         <button class="icon-button" id="fullscreen" type="button" aria-label="Fullscreen map" title="Fullscreen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></svg></button>
       </div>
     </div>
-    <div class="server-connection" aria-label="Minecraft Java server address">
-      <code id="server-address">stallion-allergies.tun.ply.gg:17078</code>
-      <button id="copy-address" type="button" aria-label="Copy server address" title="Copy server address">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></svg>
-        <span>Copy address</span>
-      </button>
-      <span id="copy-feedback" class="sr-only" role="status"></span>
-    </div>
     <section id="map-panel" role="tabpanel" aria-labelledby="tab-overworld">
       <iframe id="world-map" title="Overworld map" src="/minecraft/viewer/#world:0:16:-32:650:0.1:0.19:0:0:perspective" referrerpolicy="no-referrer" allow="fullscreen" allowfullscreen></iframe>
       <div class="empty" id="empty" hidden><div class="portal" aria-hidden="true"><i></i></div><p>Not mapped yet.</p></div>
     </section>
-    <noscript><p><a href="/minecraft/viewer/">Open the map viewer</a></p></noscript>
+    <noscript><p><a href="/minecraft/viewer/">Open the map viewer</a> · To request whitelist approval, email <a href="mailto:wk@williamkearns.org">wk@williamkearns.org</a> with your Minecraft Java username.</p></noscript>
   </main>
+  <dialog id="whitelist-dialog" aria-labelledby="whitelist-title" aria-describedby="whitelist-description">
+    <form id="whitelist-form">
+      <h2 id="whitelist-title">Request to join</h2>
+      <p id="whitelist-description">Send William an email to request whitelist approval. You’ll need to send the message in your email app.</p>
+      <label for="minecraft-username">Minecraft Java username</label>
+      <input id="minecraft-username" name="username" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="username-help" />
+      <p id="username-help">3–16 letters, numbers, or underscores. Use your in-game username.</p>
+      <p id="request-status" role="status"></p>
+      <div class="dialog-actions"><button id="close-whitelist" type="button">Close</button><button type="submit">Open email request</button></div>
+      <p class="email-alternative">No email app? Email <a href="mailto:wk@williamkearns.org">wk@williamkearns.org</a> with your username. Joining requires William’s approval.</p>
+    </form>
+  </dialog>
   <script>
+    import { whitelistRequest } from '../lib/whitelist-request.mjs';
+    const requestDialog = document.querySelector<HTMLDialogElement>('#whitelist-dialog')!;
+    document.querySelector('#request-whitelist')!.addEventListener('click', () => requestDialog.showModal());
+    document.querySelector('#close-whitelist')!.addEventListener('click', () => requestDialog.close());
+    document.querySelector<HTMLFormElement>('#whitelist-form')!.addEventListener('submit', event => {
+      event.preventDefault();
+      const username = document.querySelector<HTMLInputElement>('#minecraft-username')!;
+      const requestStatus = document.querySelector<HTMLElement>('#request-status')!;
+      try {
+        const destination = whitelistRequest(username.value);
+        requestStatus.textContent = 'Send the message in your email app to finish your request. If no app opens, use the email address below.';
+        window.location.href = destination;
+      } catch (error) {
+        requestStatus.textContent = error instanceof Error ? error.message : 'Check your username.';
+        username.focus();
+      }
+    });
     const copyAddress = document.querySelector<HTMLButtonElement>('#copy-address')!;
     const serverAddress = document.querySelector<HTMLElement>('#server-address')!;
     const copyFeedback = document.querySelector<HTMLElement>('#copy-feedback')!;
@@ -150,7 +180,7 @@ const dimensions = [
   .home span:first-child { margin:0 .8rem; opacity:.35; }
   .home span:last-child,.back { color:var(--muted); }
   .atlas { display:flex; flex-direction:column; gap:.9rem; padding:0 1.5rem 1.5rem; height:calc(100svh - 4.5rem); min-height:480px; }
-  .toolbar { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+  .toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.6rem 1rem; }
   .dimensions,.map-actions,.views { display:flex; align-items:center; }
   .dimensions { gap:.4rem; }
   .dimensions button { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:44px; padding:.4rem 1rem; border:1px solid transparent; border-radius:7px; background:transparent; font-size:.9rem; }
@@ -158,11 +188,22 @@ const dimensions = [
   .dimensions button[aria-selected="true"] { background:var(--wash); border-color:color-mix(in srgb,var(--accent) 24%,transparent); }
   .dimensions button:hover { background:var(--wash); }
   .map-actions { gap:.7rem; }
-  .server-connection { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.4rem .75rem; border:1px solid #bccab7; border-radius:7px; background:#ffffff40; }
+  .server-connection { display:flex; align-items:center; gap:.5rem; min-width:0; margin-inline:auto; padding:.25rem .5rem; border:1px solid #bccab7; border-radius:7px; background:#ffffff40; }
   .server-connection code { font:400 .8rem/1.5 ui-monospace,monospace; user-select:all; }
   #copy-address { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; min-height:36px; padding:.25rem .6rem; border:0; border-radius:4px; background:var(--wash); font-size:.75rem; white-space:nowrap; }
   #copy-address:hover { background:#cadac1; }
   #copy-address svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  #request-whitelist { min-height:36px; padding:.25rem .6rem; border:0; border-radius:4px; background:var(--accent); color:var(--ground); font-size:.8rem; white-space:nowrap; }
+  dialog { width:min(30rem,calc(100% - 2rem)); max-height:calc(100svh - 2rem); padding:1.5rem; border:1px solid #bccab7; border-radius:12px; background:var(--ground); color:var(--ink); }
+  dialog::backdrop { background:#10171399; }
+  dialog h2 { margin-top:0; line-height:1.2; }
+  dialog label { display:block; margin-bottom:.4rem; }
+  dialog input { width:100%; min-height:44px; padding:.5rem; font:inherit; border:1px solid var(--muted); border-radius:4px; }
+  dialog input:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  #username-help,.email-alternative { font-size:.875rem; color:var(--muted); }
+  .dialog-actions { display:flex; justify-content:flex-end; gap:.6rem; }
+  .dialog-actions button { min-height:44px; padding:.5rem .75rem; border:1px solid var(--muted); border-radius:4px; background:transparent; }
+  .dialog-actions button[type="submit"] { background:var(--accent); color:var(--ground); }
   .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
   .views { padding:3px; border:1px solid #bccab7; border-radius:6px; }
   .views button { min-height:34px; padding:.25rem .75rem; border:0; border-radius:3px; background:transparent; font-size:.8rem; }
@@ -185,11 +226,13 @@ const dimensions = [
     .toolbar { flex-wrap:wrap; gap:.6rem; }
     .dimensions { flex:1; justify-content:space-between; gap:.25rem; }
     .dimensions button { padding:.35rem .7rem; font-size:.8rem; gap:.3rem; }
+    .server-connection { order:3; margin:0; width:100%; justify-content:space-between; }
     .map-actions { width:100%; justify-content:flex-end; gap:.5rem; }
     .views { margin-right:auto; } .views button { padding:.25rem 1rem; }
   }
   @media (max-width:460px) {
-    .server-connection { padding:.3rem .5rem; gap:.3rem; }
+    .server-connection { flex-wrap:wrap; padding:.3rem .5rem; gap:.3rem; }
+    #request-whitelist { margin-left:auto; }
     .server-connection code { font-size:clamp(.62rem,2.8vw,.78rem); }
     #copy-address { min-width:36px; min-height:40px; padding:.25rem; }
     #copy-address span { display:none; }

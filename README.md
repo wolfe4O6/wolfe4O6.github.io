@@ -144,3 +144,11 @@ public/                favicon and other files served as-is
 ```
 
 The archive page (`/archive/`) lists every published note, grouped by year. Tag pages are generated from the `tags` on each post. `/projects/`, `/photos/`, and the listening shelf are driven by the files in `src/data/`. `/rss.xml` and the sitemap update on every build.
+
+## Minecraft whitelist requests
+
+The Minecraft toolbar includes the server address, copy button, and **Request to join**. On narrow screens the address group wraps beneath the map controls. The dialog validates Java Edition usernames and prepares an email to `wk@williamkearns.org`; visitors must send it in their email app. A manual email alternative is shown in the dialog and without JavaScript. Requests do not change the server whitelist.
+
+This is an email handoff, not an automated submission service. The recipient and message headers are fixed, usernames are restricted to 3–16 ASCII letters, numbers, and underscores, and no server credentials are exposed. There is no public mail relay to exploit. Mailbox filtering still determines spam handling; the page cannot rate-limit emails or prove ownership of a Minecraft account. Review requests before adding accounts. A future direct-submit service needs server-side validation, CAPTCHA verification, durable rate limits and deduplication, and configured notification delivery.
+
+Check message construction and injection rejection with `node --test tools/test-whitelist-request.mjs`. The production build is checked with `ASTRO_TELEMETRY_DISABLED=1 npm run build`. Browser QA verified opening the dialog and native invalid-username validation; the Cloud browser blocks `mailto:` navigation, so an actual mail-app handoff and delivery were not verified there.
