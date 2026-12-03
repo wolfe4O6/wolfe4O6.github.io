@@ -34,10 +34,6 @@ const dimensions = [
         ))}
       </div>
       <div class="map-actions">
-        <div class="map-connection">
-          <span class="connection-status" id="connection-status" role="status">Saved map</span>
-          <a class="direct-map" id="direct-map" href="https://omarchy.tail715766.ts.net:8443/" rel="noreferrer" aria-label="Open live map">Open live map ↗</a>
-        </div>
         <div class="views" aria-label="Map view">
           <button type="button" data-view="perspective" aria-pressed="true">3D</button>
           <button type="button" data-view="flat" aria-pressed="false">Top-down</button>
@@ -55,12 +51,10 @@ const dimensions = [
       <span id="copy-feedback" class="sr-only" role="status"></span>
     </div>
     <section id="map-panel" role="tabpanel" aria-labelledby="tab-overworld">
-      <iframe id="world-map" title="Overworld map" src="about:blank" referrerpolicy="no-referrer" allow="fullscreen" allowfullscreen></iframe>
-      <img id="terrain-preview" class="terrain-preview" src="/minecraft/missoula-terrain.png" alt="Missoula terrain overview showing the river valley, forests, and snowy mountain biomes" />
+      <iframe id="world-map" title="Overworld map" src="/minecraft/viewer/#world:0:16:-32:650:0.1:0.19:0:0:perspective" referrerpolicy="no-referrer" allow="fullscreen" allowfullscreen></iframe>
       <div class="empty" id="empty" hidden><div class="portal" aria-hidden="true"><i></i></div><p>Not mapped yet.</p></div>
     </section>
-    <div class="map-credit">Terrain: <a href="https://www.usgs.gov/3d-elevation-program">USGS</a> · Water: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
-    <noscript><p><a href="https://omarchy.tail715766.ts.net:8443/">Open the live map viewer</a></p></noscript>
+    <noscript><p><a href="/minecraft/viewer/">Open the map viewer</a></p></noscript>
   </main>
   <script>
     const copyAddress = document.querySelector<HTMLButtonElement>('#copy-address')!;
@@ -90,34 +84,20 @@ const dimensions = [
     const views = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-view]'));
     const panel = document.querySelector<HTMLElement>('#map-panel')!;
     const empty = document.querySelector<HTMLElement>('#empty')!;
-    const preview = document.querySelector<HTMLImageElement>('#terrain-preview')!;
-    const status = document.querySelector<HTMLElement>('#connection-status')!;
-    const directMap = document.querySelector<HTMLAnchorElement>('#direct-map')!;
-    const liveOrigin = 'https://omarchy.tail715766.ts.net:8443';
-    let live = false;
-    let connecting = false;
-    let lastStatus = 0;
-    let worldId = '';
-    let connectionId = 0;
-    let connectionTimeout: ReturnType<typeof setTimeout>;
-    let liveMaps: Record<string, { rendered: boolean }> = {};
     let selected = tabs[0];
     let view = 'perspective';
-    const url = () => `${liveOrigin}/?view=${connectionId}#${selected.dataset.mapId}:0:16:-32:${selected.dataset.key === 'overworld' ? 650 : 500}:0.1:0.19:0:0:${view}`;
+    const url = () => `/minecraft/viewer/#${selected.dataset.mapId}:0:16:-32:${selected.dataset.key === 'overworld' ? 650 : 500}:0.1:0.19:0:0:${view}`;
     function update(navigate = true) {
       document.body.dataset.dimension = selected.dataset.key;
       tabs.forEach(tab => {const active = tab === selected; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;});
       views.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
       panel.setAttribute('aria-labelledby', selected.id);
-      frame.title = `${selected.dataset.key === 'overworld' ? 'Overworld' : selected.dataset.key === 'nether' ? 'Nether' : 'End'} map`;
-      const rendered = live ? liveMaps[selected.dataset.mapId!]?.rendered === true : selected.dataset.rendered === 'true';
+      frame.title = `${selected.textContent!.trim()} map`;
+      const rendered = selected.dataset.rendered === 'true';
       empty.hidden = rendered;
-      preview.hidden = live || !rendered;
-      frame.hidden = !(live && rendered) && !connecting;
-      directMap.hidden = live;
-      directMap.href = url();
-      [...views, document.querySelector<HTMLButtonElement>('#reset')!].forEach(button => button.disabled = !live || !rendered);
-      if (navigate && live && rendered) frame.src = url();
+      frame.hidden = !rendered;
+      [...views, document.querySelector<HTMLButtonElement>('#reset')!].forEach(button => button.disabled = !rendered);
+      if (navigate && rendered) frame.src = url();
     }
     function select(tab: HTMLButtonElement, changeHash = true) {
       selected = tab; update();
@@ -141,50 +121,16 @@ const dimensions = [
       try { if (document.fullscreenElement) await document.exitFullscreen(); else await panel.requestFullscreen(); }
       catch { /* Keep the full-height map usable when the browser doesn't support fullscreen. */ }
     });
-    function syncMap(hash: string) {
-        const [id, ...parts] = hash.slice(1).split(':');
+    frame.addEventListener('load', () => {
+      frame.contentWindow?.addEventListener('hashchange', () => {
+        const id = frame.contentWindow!.location.hash.slice(1).split(':')[0];
         const tab = tabs.find(tab => tab.dataset.mapId === id);
-        const mode = parts.at(-1);
-        if (mode === 'flat' || mode === 'perspective') view = mode;
-        if (tab) {selected = tab; history.replaceState(null, '', `#${tab.dataset.key}`); update(false);}
-    }
-    function offline() {
-      live = false; connecting = false;
-      status.textContent = 'Saved map'; status.dataset.live = 'false';
-      status.title = 'Live connection unavailable. Showing the Missoula terrain overview.';
-      update(false);
-    }
-    function connect() {
-      if (connecting) return;
-      connectionId += 1; connecting = true; update(false); frame.src = url();
-      window.clearTimeout(connectionTimeout);
-      connectionTimeout = window.setTimeout(() => {if (connecting) offline();}, 20000);
-    }
-    window.addEventListener('message', event => {
-      if (event.origin !== liveOrigin || event.source !== frame.contentWindow) return;
-      if (event.data?.type === 'minecraft-map-status') {
-        if (event.data.ready !== true) {offline(); return;}
-        const maps = event.data.maps;
-        if (!maps || !tabs.every(tab => typeof maps[tab.dataset.mapId!]?.rendered === 'boolean')) return;
-        const nextWorldId = typeof event.data.worldId === 'string' ? event.data.worldId : '';
-        if (worldId && nextWorldId && worldId !== nextWorldId) {
-          worldId = nextWorldId; offline(); connect(); return;
-        }
-        if (nextWorldId) worldId = nextWorldId;
-        const wasLive = live;
-        lastStatus = Date.now(); liveMaps = maps; live = true; connecting = false;
-        window.clearTimeout(connectionTimeout);
-        status.textContent = 'Live'; status.dataset.live = 'true'; status.title = 'Live terrain and player locations';
-        if (!wasLive && typeof event.data.hash === 'string' && event.data.hash.slice(1).split(':')[0] !== selected.dataset.mapId && maps[selected.dataset.mapId!]?.rendered) frame.src = url();
-        update(false);
-      } else if (live && event.data?.type === 'minecraft-map-view' && typeof event.data.hash === 'string') syncMap(event.data.hash);
+        if (tab && tab !== selected) {selected = tab; history.replaceState(null, '', `#${tab.dataset.key}`); update(false);}
+      });
     });
     const fromHash = () => {const tab = tabs.find(tab => `#${tab.dataset.key}` === location.hash); if (tab) select(tab, false);};
     window.addEventListener('hashchange', fromHash);
     fromHash();
-    connect();
-    window.setInterval(() => {if (!document.hidden && (!live || Date.now() - lastStatus > 90000)) connect();}, 30000);
-    document.addEventListener('visibilitychange', () => {if (!document.hidden && !live) connect();});
   </script>
 </body>
 </html>
@@ -218,11 +164,6 @@ const dimensions = [
   #copy-address:hover { background:#cadac1; }
   #copy-address svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
   .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
-  .connection-status { color:var(--muted); font-size:.75rem; white-space:nowrap; }
-  .map-connection { display:flex; flex-direction:column; align-items:flex-start; gap:.15rem; line-height:1.25; }
-  .direct-map { color:var(--muted); font-size:.7rem; white-space:nowrap; }
-  .connection-status::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:#96a28f; margin-right:.4rem; vertical-align:middle; }
-  .connection-status[data-live="true"]::before { background:#3b804c; box-shadow:0 0 0 3px #3b804c18; }
   .views { padding:3px; border:1px solid #bccab7; border-radius:6px; }
   .views button { min-height:34px; padding:.25rem .75rem; border:0; border-radius:3px; background:transparent; font-size:.8rem; }
   .views button[aria-pressed="true"] { color:var(--ground); background:var(--accent); }
@@ -233,8 +174,6 @@ const dimensions = [
   #map-panel { position:relative; flex:1; min-height:0; background:#101713; border:1px solid #b8c6b1; border-radius:12px; overflow:hidden; box-shadow:0 18px 45px -30px #1b392d55; }
   #map-panel:fullscreen { border:0; border-radius:0; width:100vw; height:100vh; }
   iframe { display:block; width:100%; height:100%; position:absolute; inset:0; border:0; }
-  .terrain-preview { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:var(--ground); }
-  .map-credit { color:var(--muted); font-size:.65rem; text-align:right; }
   .empty { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2rem; text-align:center; background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--accent) 28%,#101713),#101713 75%); color:#d9e1d3; }
   .empty p { margin:2rem 0 0; font:400 1.7rem Georgia,serif; }
   .portal { position:relative; width:70px; height:100px; border:8px solid color-mix(in srgb,var(--accent) 70%,#101713); border-radius:3px; transform:perspective(400px) rotateY(-18deg) rotateZ(5deg); box-shadow:0 0 70px color-mix(in srgb,var(--accent) 40%,transparent); }
@@ -246,7 +185,7 @@ const dimensions = [
     .toolbar { flex-wrap:wrap; gap:.6rem; }
     .dimensions { flex:1; justify-content:space-between; gap:.25rem; }
     .dimensions button { padding:.35rem .7rem; font-size:.8rem; gap:.3rem; }
-    .map-actions { width:100%; justify-content:flex-end; flex-wrap:wrap; gap:.5rem; }
+    .map-actions { width:100%; justify-content:flex-end; gap:.5rem; }
     .views { margin-right:auto; } .views button { padding:.25rem 1rem; }
   }
   @media (max-width:460px) {
