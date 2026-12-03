@@ -1,15 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { whitelistRequest } from '../src/lib/whitelist-request.mjs';
+import { whitelistRequest, whitelistEndpoint, whitelistSubject } from '../src/lib/whitelist-request.mjs';
 
-test('accepts Java usernames at both length boundaries and fixes recipient and headers', () => {
+test('accepts Java usernames and fixes the notification endpoint and subject', () => {
+  assert.equal(whitelistEndpoint, 'https://formsubmit.co/wk@williamkearns.org');
   for (const username of ['abc', '_a1', 'Test_Player', 'a'.repeat(16)]) {
-    const url = new URL(whitelistRequest(username));
-    assert.equal(url.protocol, 'mailto:');
-    assert.equal(url.pathname, 'wk@williamkearns.org');
-    assert.deepEqual([...url.searchParams.keys()], ['subject', 'body']);
-    assert.equal(url.searchParams.get('subject'), 'Minecraft whitelist request');
-    assert.match(url.searchParams.get('body'), new RegExp(`Username: ${username}\\n`));
+    assert.deepEqual(whitelistRequest(username), { username, _subject: whitelistSubject });
   }
 });
 

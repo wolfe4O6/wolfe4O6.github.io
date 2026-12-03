@@ -1,5 +1,6 @@
 ---
 import metadata from '../data/minecraft-map.json';
+import { whitelistEndpoint, whitelistSubject } from '../lib/whitelist-request.mjs';
 const dimensions = [
   { key: 'overworld', id: 'world', name: 'Overworld', icon: '◈' },
   { key: 'nether', id: 'world_the_nether', name: 'Nether', icon: '◇' },
@@ -13,7 +14,7 @@ const dimensions = [
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#edf2e8" />
   <meta name="description" content="Minecraft world map. Overworld, Nether, and End." />
-  <meta name="referrer" content="no-referrer" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <link rel="canonical" href="https://williamkearns.org/minecraft/" />
   <title>Minecraft Map · William Kearns</title>
 </head>
@@ -58,15 +59,19 @@ const dimensions = [
     <noscript><p><a href="/minecraft/viewer/">Open the map viewer</a> · To request whitelist approval, email <a href="mailto:wk@williamkearns.org">wk@williamkearns.org</a> with your Minecraft Java username.</p></noscript>
   </main>
   <dialog id="whitelist-dialog" aria-labelledby="whitelist-title" aria-describedby="whitelist-description">
-    <form id="whitelist-form">
+    <form id="whitelist-form" action={whitelistEndpoint} method="POST">
+      <input type="hidden" name="_subject" value={whitelistSubject} />
+      <input type="hidden" name="_template" value="table" />
+      <input class="spam-trap" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
       <h2 id="whitelist-title">Request to join</h2>
-      <p id="whitelist-description">Send William an email to request whitelist approval. You’ll need to send the message in your email app.</p>
+      <p id="whitelist-description">Enter your username to email William a whitelist request. You may be asked to complete a spam check before it sends.</p>
       <label for="minecraft-username">Minecraft Java username</label>
       <input id="minecraft-username" name="username" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="username-help" />
       <p id="username-help">3–16 letters, numbers, or underscores. Use your in-game username.</p>
       <p id="request-status" role="status"></p>
-      <div class="dialog-actions"><button id="close-whitelist" type="button">Close</button><button type="submit">Open email request</button></div>
-      <p class="email-alternative">No email app? Email <a href="mailto:wk@williamkearns.org">wk@williamkearns.org</a> with your username. Joining requires William’s approval.</p>
+      <div class="dialog-actions"><button id="close-whitelist" type="button">Close</button><button type="submit">Send request</button></div>
+      <p class="email-alternative">Having trouble? Email <a href="mailto:wk@williamkearns.org">wk@williamkearns.org</a> with your username. Joining requires William’s approval.</p>
+      <p class="email-alternative">Requests are processed by <a href="https://formsubmit.co/" rel="noreferrer">FormSubmit</a>.</p>
     </form>
   </dialog>
   <script>
@@ -75,14 +80,13 @@ const dimensions = [
     document.querySelector('#request-whitelist')!.addEventListener('click', () => requestDialog.showModal());
     document.querySelector('#close-whitelist')!.addEventListener('click', () => requestDialog.close());
     document.querySelector<HTMLFormElement>('#whitelist-form')!.addEventListener('submit', event => {
-      event.preventDefault();
       const username = document.querySelector<HTMLInputElement>('#minecraft-username')!;
       const requestStatus = document.querySelector<HTMLElement>('#request-status')!;
       try {
-        const destination = whitelistRequest(username.value);
-        requestStatus.textContent = 'Send the message in your email app to finish your request. If no app opens, use the email address below.';
-        window.location.href = destination;
+        whitelistRequest(username.value);
+        requestStatus.textContent = 'Opening the secure submission page…';
       } catch (error) {
+        event.preventDefault();
         requestStatus.textContent = error instanceof Error ? error.message : 'Check your username.';
         username.focus();
       }
@@ -193,6 +197,7 @@ const dimensions = [
   #copy-address { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; min-height:36px; padding:.25rem .6rem; border:0; border-radius:4px; background:var(--wash); font-size:.75rem; white-space:nowrap; }
   #copy-address:hover { background:#cadac1; }
   #copy-address svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .spam-trap { display:none; }
   #request-whitelist { min-height:36px; padding:.25rem .6rem; border:0; border-radius:4px; background:var(--accent); color:var(--ground); font-size:.8rem; white-space:nowrap; }
   dialog { width:min(30rem,calc(100% - 2rem)); max-height:calc(100svh - 2rem); padding:1.5rem; border:1px solid #bccab7; border-radius:12px; background:var(--ground); color:var(--ink); }
   dialog::backdrop { background:#10171399; }

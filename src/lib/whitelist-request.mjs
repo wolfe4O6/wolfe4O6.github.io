@@ -1,9 +1,10 @@
-// Keep the recipient and message format fixed; never accept a destination from a visitor.
+export const whitelistEndpoint = 'https://formsubmit.co/wk@williamkearns.org';
+export const whitelistSubject = 'Minecraft whitelist request';
+
+// Validation improves the form experience; approval must treat every email as untrusted.
 export function whitelistRequest(username) {
-  if (typeof username !== 'string' || !/^[A-Za-z0-9_]{3,16}$/.test(username)) {
+  if (typeof username !== 'string' || username.length < 3 || username.length > 16 || /[^A-Za-z0-9_]/.test(username)) {
     throw new Error('Enter your Java Edition username: 3–16 letters, numbers, or underscores.');
   }
-  const subject = 'Minecraft whitelist request';
-  const body = `Hi William,\n\nCould you add my Minecraft Java account to the whitelist?\n\nUsername: ${username}\n\nThanks!`;
-  return `mailto:wk@williamkearns.org?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return { username, _subject: whitelistSubject };
 }
