@@ -1,6 +1,6 @@
 # Live Minecraft map
 
-The website stays at https://williamkearns.org/minecraft/. It uses a Missoula terrain overview until the HTTPS feed is available, then switches automatically to live terrain, player locations, and head images. Nether and End become viewable as BlueMap renders those dimensions.
+The website stays at https://williamkearns.org/minecraft/. It opens the original saved BlueMap immediately, then checks the HTTPS feed and switches to live BlueMap when available. Live BlueMap shows terrain, online player locations, and head images. Nether and End become viewable as BlueMap renders those dimensions. Offline players and players hidden by server settings do not appear. The saved viewer has no player updates; its fallback status explicitly says “players unavailable”.
 
 ## Install on omarchy
 
@@ -14,7 +14,7 @@ The installer uses Python, curl, Tailscale, and systemd already on this machine;
 
 It does not modify Minecraft files, authentication, whitelist, console access, DNS, or the homepage. Minecraft is not restarted. Only GET/HEAD requests for the three known BlueMap dimensions and their map assets are proxied. The public feed includes online players' usernames, head images, and in-game coordinates, respecting BlueMap's existing vanish/invisibility settings. Request URLs and player data are not logged by this proxy.
 
-After installation, refresh the website or wait up to 30 seconds. A green “Live” indicator confirms the feed is connected. Join Minecraft to see your player marker. No one was online during the real upstream check, so the moving-player path was tested with a fixture; an actual head PNG and actual terrain were successfully served.
+After installation, refresh the website or wait up to 30 seconds. The “Live map” label confirms the feed is connected. Join Minecraft to see your player marker. No one was online during the real upstream check, so the moving-player path was tested with a fixture; an actual head PNG and actual terrain were successfully served.
 
 ## Status and stopping
 
@@ -51,4 +51,8 @@ The initial proxy incorrectly rejected BlueMap tile paths with digit subdirector
 
 ## Website connection
 
-The BlueMap iframe checks its own same-origin health endpoint and sends status and view changes only to the configured website origin. The parent validates both the sender window and origin before updating its controls. A missed heartbeat or failed request shows the saved terrain overview; reconnects reload the viewer. A bounded, public world identifier in `maps/.world-id` also triggers a viewer reload when the underlying world changes, preventing old geometry from lingering across a world switch. The marker file itself is not publicly routed.
+The parent page checks the live HTTPS health endpoint at startup, every 30 seconds while visible, and when the page becomes visible. Requests have a 15-second timeout and cannot overlap. It validates readiness and the three dimension states before switching the iframe to live BlueMap. A failure switches back to the original bundled BlueMap, with an explicit “Saved map · players unavailable” label. It never substitutes a terrain illustration.
+
+Map-view messages must come from the configured live origin and the current iframe window. The page supports both the original view-only bridge and the newer bridge that also announces health. If the health endpoint reports a changed world identifier, the viewer URL changes so the browser reloads the map. Unchanged health checks preserve the current camera view.
+
+After building, run `node tools/test-minecraft-map.cjs` with Playwright available. Set `CHROMIUM_PATH` when using system Chromium. The browser test uses a fixture player/viewer to check live switching, dimension and view controls, forged-message rejection, camera preservation, connection failures, malformed health, recovery, world changes, and desktop/mobile overflow. Run the proxy suite above for player JSON, head images, and SSE forwarding. A fixture does not verify a real online player; check the upstream player list while someone is online for that final check.
